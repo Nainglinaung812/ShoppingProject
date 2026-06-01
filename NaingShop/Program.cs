@@ -14,7 +14,6 @@ builder.Services.AddDbContext<NaingShopDb>(options =>
 builder.Services.AddScoped<IShopService, ShopService>();
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
