@@ -1,0 +1,92 @@
+:root {
+  --shop-orange: #ff5722; /* E-Commerce Theme Orange */
+  --shop-dark: #1e1e24;
+  --shop-light-bg: #f7f9fc;
+}
+
+body {
+  background-color: #1a252f;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  margin: 0;
+}
+
+/* 📱 Mobile Frame Layout */
+.mobile-container {
+  width: 412px;
+  height: 844px;
+  background-color: var(--shop-light-bg);
+  border-radius: 40px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
+  border: 12px solid #111;
+  overflow: hidden;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Status Bar */
+.phone-header-bar {
+  background-color: var(--shop-dark);
+  height: 40px;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 30px;
+  font-size: 14px;
+}
+
+/* Scrollable Content */
+.mobile-content {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  padding-bottom: 90px;
+}
+
+/* Product Card Styling */
+.product-card {
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  transition: transform 0.2s;
+  background: white;
+}
+
+.product-img-container {
+  height: 140px;
+  background-color: #eee;
+  position: relative;
+}
+
+.product-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* 📥 Bottom Nav & Cart Summary Bar */
+.cart-summary-bar {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  height: 75px;
+  background-color: white;
+  border-top: 2px solid #eee;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0 20px;
+  box-shadow: 0 -5px 15px rgba(0, 0, 0, 0.05);
+}
+
+.text-shop {
+  color: var(--shop-orange) !important;
+}
+.bg-shop {
+  background-color: var(--shop-orange) !important;
+}

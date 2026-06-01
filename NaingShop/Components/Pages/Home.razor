@@ -1,0 +1,165 @@
+﻿@page "/"
+@using NaingShop.Core.Interfaces
+@using NaingShop.Core.Models
+@inject IShopService ShopService
+@rendermode InteractiveServer
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h4 class="fw-bold mb-0 text-shop">NaingShop 🛒</h4>
+        <small class="text-muted">စိတ်ကြိုက်ပစ္စည်းများ အွန်လိုင်းမှ ဝယ်ယူနိုင်ပါသည်</small>
+    </div>
+    <div class="position-relative">
+        <i class="bi bi-bag-heart-fill fs-2 text-shop"></i>
+        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" style="font-size: 10px;">
+            @cart.Count
+        </span>
+    </div>
+</div>
+
+<div class="row g-2">
+    @if (products == null)
+    {
+        <div class="text-center py-5 w-100">
+            <div class="spinner-border text-warning" role="status"></div>
+        </div>
+    }
+    else
+    {
+        @foreach (var p in products)
+        {
+            <div class="col-6">
+                <div class="card product-card shadow-sm h-100">
+                    <div class="product-img-container">
+                        <img src="@p.ImageUrl" class="product-img" alt="product">
+                        @if (p.StockQuantity <= 0)
+                        {
+                            <span class="badge bg-danger position-absolute top-2 start-2">Out of Stock</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-success position-absolute top-2 start-2">Instock: @p.StockQuantity</span>
+                        }
+                    </div>
+                    <div class="p-2 d-flex flex-column justify-content-between flex-grow-1">
+                        <div>
+                            <h6 class="fw-bold text-dark mb-1" style="font-size: 13px; height: 38px; overflow: hidden;">@p.ProductName</h6>
+                            <span class="text-shop fw-bold d-block mb-2" style="font-size: 14px;">@p.Price.ToString("N0") ကျပ်</span>
+                        </div>
+                        <button class="btn btn-outline-warning btn-sm w-100 rounded-pill fw-bold" 
+                                @onclick="() => AddToCart(p)" 
+                                disabled="@(p.StockQuantity <= 0)">
+                            <i class="bi bi-cart-plus-fill"></i> ထည့်မည်
+                        </button>
+                    </div>
+                </div>
+            </div>
+        }
+    }
+</div>
+
+@if (cart.Any())
+{
+    <div class="p-3 bg-white border-top shadow position-absolute start-0 bottom-0 w-100 rounded-top-4" style="z-index: 1000;">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold text-muted" style="font-size: 13px;">ရွေးချယ်ထားသောပစ္စည်း (@cart.Count) ခု</span>
+            <button class="btn btn-sm text-danger p-0 fw-bold" @onclick="ClearCart">ခြင်းတောင်းရှင်းမည်</button>
+        </div>
+        
+        <div class="row g-1 mb-2">
+            <div class="col-6">
+                <input type="text" class="form-control form-control-sm bg-light border-0" @bind="customerName" placeholder="ဝယ်ယူသူအမည်" />
+            </div>
+            <div class="col-6">
+                <input type="text" class="form-control form-control-sm bg-light border-0" @bind="customerPhone" placeholder="ဖုန်းနံပါတ်" />
+            </div>
+        </div>
+
+        @if (!string.IsNullOrEmpty(statusMessage))
+        {
+            <div class="alert alert-info p-1 mb-2 text-center" style="font-size: 11px;">@statusMessage</div>
+        }
+
+        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+            <div>
+                <small class="text-muted d-block" style="font-size: 11px;">စုစုပေါင်း ကျသင့်ငွေ</small>
+                <span class="fw-bold text-shop fs-5">@TotalCartAmount.ToString("N0") ကျပ်</span>
+            </div>
+            <button class="btn btn-warning px-4 py-2 rounded-pill fw-bold bg-shop border-0 text-white shadow" @onclick="CheckoutOrder">
+                ဝယ်ယူမည် <i class="bi bi-arrow-right-short"></i>
+            </button>
+        </div>
+    </div>
+}
+
+@code {
+    private List<Product>? products;
+    private Dictionary<Guid, int> cart = new Dictionary<Guid, int>(); // ProductId, Quantity
+    private List<Product> cartItemsDetails = new List<Product>();
+    
+    private string customerName = "";
+    private string customerPhone = "";
+    private string statusMessage = "";
+
+    private decimal TotalCartAmount => cartItemsDetails.Sum(item => item.Price * cart[item.ProductId]);
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProducts();
+    }
+
+    private async Task LoadProducts()
+    {
+        products = await ShopService.GetAllProductsAsync();
+    }
+
+    private void AddToCart(Product p)
+    {
+        statusMessage = "";
+        if (cart.ContainsKey(p.ProductId))
+        {
+            if(cart[p.ProductId] < p.StockQuantity)
+                cart[p.ProductId]++;
+            else
+                statusMessage = "❌ စတော့ခ်လက်ကျန်ထက် ပိုမိုဝယ်ယူ၍မရပါ။";
+        }
+        else
+        {
+            cart.Add(p.ProductId, 1);
+            cartItemsDetails.Add(p);
+        }
+    }
+
+    private void ClearCart()
+    {
+        cart.Clear();
+        cartItemsDetails.Clear();
+        statusMessage = "";
+    }
+
+    private async Task CheckoutOrder()
+    {
+        if (string.IsNullOrEmpty(customerName) || string.IsNullOrEmpty(customerPhone))
+        {
+            statusMessage = "⚠️ အမည်နှင့် ဖုန်းနံပါတ် ဖြည့်ပေးပါ။";
+            return;
+        }
+
+        // Backend Input Format သို့ ပြောင်းလဲခြင်း
+        var itemsInput = cart.Select(c => new OrderItemInput { ProductId = c.Key, Quantity = c.Value }).ToList();
+
+        // Call Core Business Service
+        bool success = await ShopService.PlaceOrderAsync(customerName, customerPhone, itemsInput);
+
+        if (success)
+        {
+            statusMessage = "🎉 ဝယ်ယူမှု အောင်မြင်ပါသည်။ စတော့ခ် နှုတ်ပြီးပါပြီ။";
+            ClearCart();
+            await LoadProducts(); // Screen ပေါ်ရှိ စတော့ခ်အရေအတွက်ကို ချက်ချင်း အသစ်ပြန်ဆွဲခြင်း
+        }
+        else
+        {
+            statusMessage = "❌ ဝယ်ယူမှု မအောင်မြင်ပါ။ စတော့ခ် မလုံလောက်ခြင်း ဖြစ်နိုင်ပါသည်။";
+        }
+    }
+}
